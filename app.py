@@ -1,61 +1,67 @@
 import streamlit as st
 import pandas as pd
 import pickle
-import os
 
 # ------------------------------
-# Load model + scaler
+# Load Model + Scaler
 # ------------------------------
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-model_path = os.path.join(BASE_DIR, "model.pkl")
+@st.cache_resource
+def load_model():
+    with open("model.pkl", "rb") as f:
+        data = pickle.load(f)
+    return data["model"], data["scaler"]
 
-with open(model_path, "rb") as f:
-    data = pickle.load(f)
-    model = data["model"]
-    scaler = data["scaler"]
+model, scaler = load_model()
 
 # ------------------------------
 # Page Config
 # ------------------------------
 st.set_page_config(
-    page_title="Titanic Survival Predictor 🚢",
-    page_icon="🧊",
+    page_title="🚢 Titanic Survival Predictor",
+    page_icon="🌌",
     layout="wide",
 )
 
 # ------------------------------
-# Custom CSS Styling
+# Futuristic Styling
 # ------------------------------
 st.markdown(
     """
     <style>
     body {
-        background: linear-gradient(135deg, #1f4037, #99f2c8);
+        background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
         color: white;
-    }
-    .stSidebar {
-        background-color: #2c3e50 !important;
+        font-family: 'Trebuchet MS', sans-serif;
     }
     .prediction-box {
-        padding: 20px;
-        border-radius: 12px;
+        padding: 25px;
+        border-radius: 18px;
         text-align: center;
-        font-size: 20px;
-        margin: 10px;
-        background: #ecf0f1;
-        color: #2c3e50;
-        box-shadow: 0px 4px 12px rgba(0,0,0,0.2);
+        font-size: 22px;
+        margin: 15px 0px;
+        background: rgba(255, 255, 255, 0.1);
+        color: #ecf0f1;
+        backdrop-filter: blur(10px);
+        box-shadow: 0px 8px 20px rgba(0,0,0,0.4);
+        transition: all 0.3s ease-in-out;
+    }
+    .prediction-box:hover {
+        transform: scale(1.02);
+        box-shadow: 0px 12px 28px rgba(0,0,0,0.6);
+    }
+    .stProgress > div > div {
+        background-image: linear-gradient(to right, #00c6ff , #0072ff);
     }
     </style>
     """,
-    unsafe_allow_html=True
+    unsafe_allow_html=True,
 )
 
 # ------------------------------
 # App Title
 # ------------------------------
-st.title("🚢 Titanic Survival Prediction")
-st.markdown("### Will you survive the Titanic disaster? Enter your details below!")
+st.title("🌌 Futuristic Titanic Survival Predictor")
+st.markdown("#### Will you survive the Titanic disaster? Fill in your details below 👇")
 
 # ------------------------------
 # Sidebar Inputs
@@ -75,24 +81,23 @@ def user_input_features():
     sex_map = {"female": 0, "male": 1}
     embarked_map = {"C": 0, "Q": 1, "S": 2}
 
-    data = {
-        "Pclass": Pclass,
-        "Sex": sex_map[Sex],
-        "Age": Age,
-        "SibSp": SibSp,
-        "Parch": Parch,
-        "Fare": Fare,
-        "Embarked": embarked_map[Embarked]
-    }
-    return pd.DataFrame(data, index=[0])
+    return pd.DataFrame({
+        "Pclass": [Pclass],
+        "Sex": [sex_map[Sex]],
+        "Age": [Age],
+        "SibSp": [SibSp],
+        "Parch": [Parch],
+        "Fare": [Fare],
+        "Embarked": [embarked_map[Embarked]],
+    })
 
 input_df = user_input_features()
 
 # ------------------------------
 # Display Passenger Input
 # ------------------------------
-st.subheader("🔹 Passenger Input Features")
-st.table(input_df)
+st.subheader("📋 Passenger Input Features")
+st.dataframe(input_df.style.highlight_max(axis=1, color="lightblue"))
 
 # ------------------------------
 # Prediction
@@ -108,20 +113,28 @@ st.subheader("🔮 Prediction Result")
 
 if prediction == 1:
     st.markdown(
-        f"<div class='prediction-box'> ✅ Passenger **SURVIVED**<br> Probability: {prediction_proba[1]:.2f} </div>",
-        unsafe_allow_html=True
+        f"<div class='prediction-box'> ✅ Passenger <b>SURVIVED</b><br> 🟢 Probability: {prediction_proba[1]:.2f} </div>",
+        unsafe_allow_html=True,
     )
 else:
     st.markdown(
-        f"<div class='prediction-box'> ❌ Passenger **DID NOT SURVIVE**<br> Probability of Survival: {prediction_proba[1]:.2f} </div>",
-        unsafe_allow_html=True
+        f"<div class='prediction-box'> ❌ Passenger <b>DID NOT SURVIVE</b><br> 🔴 Probability of Survival: {prediction_proba[1]:.2f} </div>",
+        unsafe_allow_html=True,
     )
 
 # Progress Bar for Survival Probability
 st.subheader("📊 Survival Probability")
 st.progress(float(prediction_proba[1]))
 
-# Show Both Probabilities in Columns
+# ------------------------------
+# Probabilities Side-by-Side
+# ------------------------------
 col1, col2 = st.columns(2)
 col1.metric("🪦 Did Not Survive (0)", f"{prediction_proba[0]*100:.1f}%")
 col2.metric("💚 Survived (1)", f"{prediction_proba[1]*100:.1f}%")
+
+# ------------------------------
+# Footer
+# ------------------------------
+st.markdown("---")
+st.markdown("🚀 Built with Streamlit | Futuristic UI 🌌")
